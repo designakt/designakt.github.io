@@ -33,7 +33,9 @@
       gap: 12px 32px;
     }
     a { color: inherit; text-underline-offset: 0.2em; }
-    nav span { opacity: 0.5; }
+    nav > span { opacity: 0.5; }
+    .ext { margin-left: 0.3em; vertical-align: baseline; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     @media (prefers-color-scheme: dark) {
       body { background: #121212; color: #eee; }
     }
@@ -44,7 +46,7 @@
     <h1>Markus Jaritz</h1>
   </main>
   <nav>
-    <a href="https://www.linkedin.com/in/mjaritz">LinkedIn</a>
+    <a href="https://www.linkedin.com/in/mjaritz" target="_blank" rel="noopener noreferrer">LinkedIn<svg class="ext" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="0.8em" height="0.8em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H3v10h10V9M10 2.5h3.5V6M13.5 2.5L8 8"/></svg><span class="sr-only"> (opens in a new tab)</span></a>
     <a href="experiments/">Experiments</a>
     <span>Photography</span>
   </nav>
