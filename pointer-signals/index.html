@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Pointer signals - Markus Jaritz</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #fafaf8;
+      --ink: #1a1a1a;
+      --panel: rgb(250 250 248 / 0.78);
+      --line: rgb(26 26 26 / 0.14);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121212;
+        --ink: #eeeeee;
+        --panel: rgb(18 18 18 / 0.78);
+        --line: rgb(238 238 238 / 0.16);
+      }
+    }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    header {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(16px, env(safe-area-inset-left));
+      right: max(16px, env(safe-area-inset-right));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      pointer-events: none;
+    }
+    header > * { pointer-events: auto; touch-action: manipulation; }
+    a { color: inherit; text-underline-offset: 0.2em; }
+    button {
+      font: inherit;
+      color: inherit;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+    #readout {
+      position: fixed;
+      left: max(16px, env(safe-area-inset-left));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      max-width: calc(100% - 32px);
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+      font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: pre;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    #readout[hidden] { display: none; }
+    #hint {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      padding: 0 24px;
+      text-align: center;
+      pointer-events: none;
+      transition: opacity 0.6s;
+    }
+    #hint h1 { margin: 0 0 8px; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
+    #hint p { margin: 0; opacity: 0.6; line-height: 1.6; }
+    #hint.gone { opacity: 0; }
+  </style>
+</head>
+<body>
+  <canvas id="trail"></canvas>
+  <canvas id="blobs"></canvas>
+
+  <div id="hint">
+    <h1>Pointer signals</h1>
+    <p>Move, click, touch, scroll, pinch. Use several fingers.<br>
+    Shift-click pins a circle, Esc clears.</p>
+  </div>
+
+  <header>
+    <a href="../experiments/">&larr; Experiments</a>
+    <button id="toggle" type="button" aria-pressed="true">Hide signals</button>
+  </header>
+
+  <div id="readout" aria-live="off"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const MAX = 24;             // circles the shader can draw at once
+  const TRAIL_MS = 1600;
+  const GHOST_MS = 700;
+  const HUES = [205, 330, 40, 145, 270, 15, 180, 95, 300, 60];
+
+  const trailCanvas = document.getElementById('trail');
+  const blobCanvas = document.getElementById('blobs');
+  const tctx = trailCanvas.getContext('2d');
+  const readout = document.getElementById('readout');
+  const hint = document.getElementById('hint');
+  const toggle = document.getElementById('toggle');
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+
+  const pointers = new Map(); // live pointers by pointerId
+  const trails = [];          // {x, y, t, hue, w, px, py}
+  const ghosts = [];          // fading circles after release, tap, pinch
+  const pins = [];            // shift-click circles
+  const log = [];
+  let hueIndex = 0;
+  let dpr = 1;
+
+  /* ---------- WebGL metaball layer ---------- */
+
+  const gl = blobCanvas.getContext('webgl', { premultipliedAlpha: true, antialias: false });
+  let U = null;
+
+  const VERT = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
+  const FRAG = `
+    precision highp float;
+    #define MAX ${MAX}
+    uniform int uN;
+    uniform vec4 uC[MAX];   // x, y, radius, pressed 0..1
+    uniform vec4 uK[MAX];   // rgb, alpha
+    uniform float uH;       // canvas height
+    uniform float uDpr;
+    uniform vec3 uInk;
+
+    float smin(float a, float b, float k) {
+      float h = max(k - abs(a - b), 0.0) / k;
+      return min(a, b) - h * h * k * 0.25;
+    }
+
+    void main() {
+      vec2 p = vec2(gl_FragCoord.x, uH - gl_FragCoord.y);
+      float k = 56.0 * uDpr;
+      float d = 1e6;
+      for (int i = 0; i < MAX; i++) {
+        if (i >= uN) break;
+        d = smin(d, length(p - uC[i].xy) - uC[i].z, k);
+      }
+      if (d > 24.0 * uDpr) discard;
+
+      // blend colour and state by proximity so merged shapes transition smoothly
+      float sw = 0.0, pressed = 0.0, alpha = 0.0;
+      vec3 col = vec3(0.0);
+      for (int i = 0; i < MAX; i++) {
+        if (i >= uN) break;
+        float di = length(p - uC[i].xy) - uC[i].z;
+        float w = exp(-max(di - d, 0.0) / (10.0 * uDpr));
+        sw += w;
+        pressed += w * uC[i].w;
+        col += w * uK[i].rgb;
+        alpha += w * uK[i].a;
+      }
+      pressed /= sw; col /= sw; alpha /= sw;
+
+      float aa = uDpr;
+      float inside = 1.0 - smoothstep(-aa, aa, d);
+
+      // hover: soft tinted disc
+      float edge = 1.0 - smoothstep(0.0, 1.6 * uDpr, abs(d + uDpr));
+      float hoverA = max(inside * 0.26, edge * 0.55);
+
+      // contact: crisp ring with a faint halo
+      float ring = 1.0 - smoothstep(1.5 * uDpr, 2.5 * uDpr, abs(d));
+      float halo = (1.0 - smoothstep(0.0, 14.0 * uDpr, abs(d))) * 0.22;
+      vec3 ringCol = mix(col, uInk, 0.65 * ring);
+      float ringA = max(ring, max(halo, inside * 0.04));
+
+      float a = mix(hoverA, ringA, pressed) * alpha;
+      vec3 c = mix(col, ringCol, pressed);
+      gl_FragColor = vec4(c * a, a);
+    }`;
+
+  function initGL() {
+    if (!gl) return;
+    const prog = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      gl.attachShader(prog, s);
+    }
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(prog)); return; }
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    U = {};
+    for (const n of ['uN', 'uC', 'uK', 'uH', 'uDpr', 'uInk']) U[n] = gl.getUniformLocation(prog, n);
+  }
+  blobCanvas.addEventListener('webglcontextlost', e => { e.preventDefault(); U = null; });
+  blobCanvas.addEventListener('webglcontextrestored', initGL);
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (const c of [trailCanvas, blobCanvas]) {
+      c.width = Math.round(c.clientWidth * dpr);
+      c.height = Math.round(c.clientHeight * dpr);
+    }
+    tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (gl) gl.viewport(0, 0, blobCanvas.width, blobCanvas.height);
+  }
+
+  function rgb(h) {
+    const l = dark.matches ? 0.64 : 0.52, s = 0.9;
+    const f = n => {
+      const k = (n + h / 30) % 12;
+      return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    };
+    return [f(0), f(8), f(4)];
+  }
+
+  /* ---------- signals ---------- */
+
+  function note(text) {
+    if (log[0] && log[0].text === text) log[0].n++;
+    else log.unshift({ text, n: 1 });
+    log.length = Math.min(log.length, 6);
+  }
+
+  function baseRadius(type) {
+    return type === 'touch' ? 54 : type === 'pen' ? 20 : 24;
+  }
+
+  // Intensity is only used when the hardware reports something that varies.
+  function intensityOf(p) {
+    if (p.force != null) return { v: p.force, src: 'force' };
+    if (p.down && p.realPressure) return { v: p.pressure, src: 'pressure' };
+    if (p.down && p.type === 'touch' && p.areaVaries) {
+      const ratio = p.area / p.minArea;
+      return { v: Math.max(0, Math.min(1, (ratio - 1) / 2)), src: 'contact area' };
+    }
+    return null;
+  }
+
+  function readPressure(p, e) {
+    p.pressure = e.pressure;
+    // 0, 0.5 and 1 are the placeholder values of devices without a sensor
+    if (e.pointerType !== 'mouse' && e.pressure > 0 && e.pressure !== 0.5 && e.pressure !== 1) p.realPressure = true;
+    p.cw = e.width; p.ch = e.height;
+    const area = e.width * e.height;
+    if (area > 4) {
+      p.area = area;
+      p.minArea = Math.min(p.minArea || area, area);
+      if (area > p.minArea * 1.15) p.areaVaries = true;
+    }
+  }
+
+  function getPointer(e) {
+    let p = pointers.get(e.pointerId);
+    if (!p) {
+      p = {
+        id: e.pointerId, type: e.pointerType || 'mouse',
+        x: e.clientX, y: e.clientY, r: 4, down: false, press: 0,
+        hue: HUES[hueIndex++ % HUES.length], travel: 0,
+        force: null, buttons: 0
+      };
+      pointers.set(e.pointerId, p);
+    }
+    return p;
+  }
+
+  function addTrail(p, x, y, now) {
+    const dist = Math.hypot(x - p.x, y - p.y);
+    if (dist < 0.5) return;
+    p.travel += dist;
+    const i = intensityOf(p);
+    trails.push({
+      px: p.x, py: p.y, x, y, t: now,
+      hue: (p.hue + p.travel * 0.35) % 360,
+      w: (p.down ? 7 : 3) * (i ? 0.6 + i.v * 1.6 : 1)
+    });
+    if (trails.length > 3000) trails.splice(0, trails.length - 3000);
+    p.x = x; p.y = y;
+  }
+
+  function ghost(x, y, r, hue, pressed = 1, grow = 18) {
+    ghosts.push({ x, y, r, hue, pressed, grow, t: performance.now() });
+    if (ghosts.length > 12) ghosts.shift();
+  }
+
+  function onPointer(e) {
+    if (e.target.closest && e.target.closest('header')) return;
+    hint.classList.add('gone');
+    const type = e.type;
+    const isNew = !pointers.has(e.pointerId);
+    const p = getPointer(e);
+    const now = performance.now();
+
+    if (type === 'pointerdown' && e.shiftKey && e.pointerType === 'mouse') {
+      pins.push({ x: e.clientX, y: e.clientY, hue: HUES[hueIndex++ % HUES.length] });
+      if (pins.length > 10) pins.shift();
+      note('pinned circle');
+      return;
+    }
+
+    const wasDown = p.down;
+    p.down = type !== 'pointerup' && type !== 'pointercancel' && e.buttons > 0;
+    p.buttons = e.buttons;
+    p.tiltX = e.tiltX; p.tiltY = e.tiltY; p.twist = e.twist;
+    readPressure(p, e);
+
+    if (type === 'pointermove') {
+      const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+      for (const c of list.length ? list : [e]) addTrail(p, c.clientX, c.clientY, now);
+    } else {
+      note(`${type} ${p.type}${e.button >= 0 && type !== 'pointercancel' ? ' button ' + e.button : ''}`);
+      if (!isNew) addTrail(p, e.clientX, e.clientY, now);
+      p.x = e.clientX; p.y = e.clientY;
+    }
+
+    if (wasDown && !p.down) ghost(p.x, p.y, p.r, p.hue);
+    if (!p.down) { p.force = null; p.areaVaries = false; p.minArea = 0; }
+    if (type === 'pointercancel' || (type === 'pointerup' && p.type === 'touch')) pointers.delete(p.id);
+  }
+
+  for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) {
+    addEventListener(t, onPointer, { passive: true });
+  }
+
+  // cursor left the window, or a pen left hover range
+  addEventListener('pointerout', e => {
+    const p = pointers.get(e.pointerId);
+    if (p && !e.relatedTarget && !p.down && p.type !== 'touch') {
+      pointers.delete(p.id);
+      note(`${p.type} left`);
+    }
+  });
+
+  addEventListener('wheel', e => {
+    e.preventDefault();
+    hint.classList.add('gone');
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+    const dx = e.deltaX * unit, dy = e.deltaY * unit;
+    const now = performance.now();
+    if (e.ctrlKey) { // trackpad pinch, or ctrl + wheel
+      note(`pinch / ctrl-wheel ${dy < 0 ? 'out' : 'in'}`);
+      ghost(e.clientX, e.clientY, Math.max(12, 48 - dy * 2), 280, 1, -dy);
+    } else {
+      note(`wheel ${Math.sign(dx)},${Math.sign(dy)}`);
+      const len = Math.hypot(dx, dy) || 1;
+      const s = Math.min(len, 120) / len;
+      trails.push({
+        px: e.clientX, py: e.clientY, x: e.clientX + dx * s, y: e.clientY + dy * s,
+        t: now, hue: (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, w: 4
+      });
+    }
+  }, { passive: false });
+
+  // Safari: native pinch and rotate
+  for (const t of ['gesturestart', 'gesturechange', 'gestureend']) {
+    addEventListener(t, e => {
+      e.preventDefault();
+      note(`${t} scale ${(e.scale || 1).toFixed(2)} rot ${Math.round(e.rotation || 0)}°`);
+    }, { passive: false });
+  }
+
+  // Safari on Force Touch trackpads
+  addEventListener('webkitmouseforcewillbegin', e => e.preventDefault());
+  addEventListener('webkitmouseforcechanged', e => {
+    for (const p of pointers.values()) {
+      if (p.type === 'mouse') p.force = Math.max(0, Math.min(1, (e.webkitForce - 1) / 2));
+    }
+  });
+
+  // Touch force where pointer events do not carry it (older 3D Touch iPhones)
+  function onTouch(e) {
+    if (e.target.closest && e.target.closest('header')) return;
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (!(t.force > 0 && t.force < 1)) continue;
+      let best = null, bd = 40;
+      for (const p of pointers.values()) {
+        const d = Math.hypot(p.x - t.clientX, p.y - t.clientY);
+        if (p.type !== 'mouse' && d < bd) { best = p; bd = d; }
+      }
+      if (best && !best.realPressure) best.force = t.force;
+    }
+  }
+  for (const t of ['touchstart', 'touchmove']) addEventListener(t, onTouch, { passive: false });
+
+  addEventListener('contextmenu', e => { e.preventDefault(); note('contextmenu'); });
+  addEventListener('dblclick', () => note('dblclick'));
+  addEventListener('auxclick', e => note(`auxclick button ${e.button}`));
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') { pins.length = 0; trails.length = 0; log.length = 0; }
+  });
+  addEventListener('blur', () => pointers.clear());
+
+  toggle.addEventListener('click', () => {
+    readout.hidden = !readout.hidden;
+    toggle.setAttribute('aria-pressed', String(!readout.hidden));
+    toggle.textContent = readout.hidden ? 'Show signals' : 'Hide signals';
+  });
+
+  /* ---------- render ---------- */
+
+  function drawTrails(now) {
+    tctx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
+    while (trails.length && now - trails[0].t > TRAIL_MS) trails.shift();
+    tctx.lineCap = 'round';
+    const light = dark.matches ? 65 : 55;
+    for (const s of trails) {
+      const life = Math.max(0, 1 - (now - s.t) / TRAIL_MS);
+      tctx.strokeStyle = `hsla(${s.hue}, 90%, ${light}%, ${0.6 * life})`;
+      tctx.lineWidth = s.w * (0.3 + 0.7 * life);
+      tctx.beginPath();
+      tctx.moveTo(s.px, s.py);
+      tctx.lineTo(s.x, s.y);
+      tctx.stroke();
+    }
+  }
+
+  const uC = new Float32Array(MAX * 4);
+  const uK = new Float32Array(MAX * 4);
+
+  function drawBlobs(now) {
+    let n = 0;
+    const push = (x, y, r, pressed, hue, alpha) => {
+      if (n >= MAX) return;
+      uC.set([x * dpr, y * dpr, r * dpr, pressed], n * 4);
+      const c = rgb(hue);
+      uK.set([c[0], c[1], c[2], alpha], n * 4);
+      n++;
+    };
+
+    for (const p of pointers.values()) {
+      const i = intensityOf(p);
+      let target = baseRadius(p.type);
+      if (i) target *= 0.7 + i.v * 1.3;
+      else if (p.down) target *= p.type === 'touch' ? 1 : 0.85;
+      p.r += (target - p.r) * 0.3;
+      p.press += ((p.down ? 1 : 0) - p.press) * 0.35;
+      push(p.x, p.y, p.r, p.press, p.hue, 1);
+    }
+    for (const q of pins) push(q.x, q.y, 28, 0, q.hue, 1);
+    for (let i = ghosts.length - 1; i >= 0; i--) {
+      const g = ghosts[i];
+      const a = (now - g.t) / GHOST_MS;
+      if (a >= 1) { ghosts.splice(i, 1); continue; }
+      push(g.x, g.y, Math.max(2, g.r + g.grow * a), g.pressed, g.hue, (1 - a) * (1 - a));
+    }
+
+    if (!U) return;
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (!n) return;
+    gl.uniform1i(U.uN, n);
+    gl.uniform4fv(U.uC, uC);
+    gl.uniform4fv(U.uK, uK);
+    gl.uniform1f(U.uH, blobCanvas.height);
+    gl.uniform1f(U.uDpr, dpr);
+    const ink = dark.matches ? 0.94 : 0.1;
+    gl.uniform3f(U.uInk, ink, ink, ink);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  let lastText = '';
+  function drawReadout() {
+    if (readout.hidden) return;
+    const lines = [`active pointers ${pointers.size} (device max touch ${navigator.maxTouchPoints || 0})`];
+    const list = [...pointers.values()];
+    for (const p of list.slice(0, 5)) {
+      const i = intensityOf(p);
+      let s = `${p.type.padEnd(5)} ${String(Math.round(p.x)).padStart(4)},${String(Math.round(p.y)).padEnd(4)} ${p.down ? 'down ' : 'hover'}`;
+      s += ` ${i ? i.src + ' ' + i.v.toFixed(2) : 'no intensity'}`;
+      if (p.type === 'touch') s += ` ${Math.round(p.cw)}×${Math.round(p.ch)}`;
+      if (p.type === 'pen') s += ` tilt ${p.tiltX}/${p.tiltY} twist ${p.twist}`;
+      if (p.type === 'mouse' && p.buttons) s += ` buttons ${p.buttons}`;
+      lines.push(s);
+    }
+    if (list.length > 5) lines.push(`+ ${list.length - 5} more`);
+    if (log.length) lines.push('', ...log.map(l => l.text + (l.n > 1 ? ` ×${l.n}` : '')));
+    const text = lines.join('\n');
+    if (text !== lastText) readout.textContent = lastText = text;
+  }
+
+  function frame() {
+    const now = performance.now();
+    drawTrails(now);
+    drawBlobs(now);
+    drawReadout();
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('resize', resize);
+  initGL();
+  resize();
+  if (!U) note('WebGL unavailable: circles are not drawn');
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
