@@ -109,7 +109,7 @@
   'use strict';
 
   const MAX = 24;             // circles the shader can draw at once
-  const TRAIL_MS = 1600;
+  const TRAIL_MS = 1800;
   const GHOST_MS = 700;
   const HUES = [205, 330, 40, 145, 270, 15, 180, 95, 300, 60];
 
@@ -244,7 +244,7 @@
   }
 
   function baseRadius(type) {
-    return type === 'touch' ? 54 : type === 'pen' ? 20 : 24;
+    return type === 'touch' ? 34 : type === 'pen' ? 20 : 24;
   }
 
   // Intensity is only used when the hardware reports something that varies.
@@ -289,14 +289,14 @@
     const dist = Math.hypot(x - p.x, y - p.y);
     if (dist < 0.5) return;
     p.travel += dist;
-    const i = intensityOf(p);
-    trails.push({
-      px: p.x, py: p.y, x, y, t: now,
-      hue: (p.hue + p.travel * 0.35) % 360,
-      w: (p.down ? 7 : 3) * (i ? 0.6 + i.v * 1.6 : 1)
-    });
-    if (trails.length > 3000) trails.splice(0, trails.length - 3000);
+    p.gap = (p.gap || 0) + dist;
     p.x = x; p.y = y;
+    if (p.gap < Math.max(4, p.r * 0.35)) return;
+    p.gap = 0;
+    // hue drifts with distance and swings back and forth, so the trail keeps changing character
+    const hue = (p.hue + p.travel * 0.45 + Math.sin(p.travel / 110) * 70 + 360) % 360;
+    trails.push({ x, y, r: Math.max(6, p.r), t: now, hue, wave: Math.sin(p.travel / 70) });
+    if (trails.length > 1500) trails.splice(0, trails.length - 1500);
   }
 
   function ghost(x, y, r, hue, pressed = 1, grow = 18) {
@@ -366,8 +366,8 @@
       const len = Math.hypot(dx, dy) || 1;
       const s = Math.min(len, 120) / len;
       trails.push({
-        px: e.clientX, py: e.clientY, x: e.clientX + dx * s, y: e.clientY + dy * s,
-        t: now, hue: (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, w: 4
+        x: e.clientX, y: e.clientY, r: 14, t: now, wave: 0,
+        hue: (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360
       });
     }
   }, { passive: false });
@@ -423,16 +423,16 @@
   function drawTrails(now) {
     tctx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
     while (trails.length && now - trails[0].t > TRAIL_MS) trails.shift();
-    tctx.lineCap = 'round';
-    const light = dark.matches ? 65 : 55;
+    const base = dark.matches ? 62 : 58;
     for (const s of trails) {
       const life = Math.max(0, 1 - (now - s.t) / TRAIL_MS);
-      tctx.strokeStyle = `hsla(${s.hue}, 90%, ${light}%, ${0.6 * life})`;
-      tctx.lineWidth = s.w * (0.3 + 0.7 * life);
+      const hue = (s.hue + (1 - life) * 50) % 360;  // colour keeps shifting as it fades
+      const light = base + s.wave * 8;
+      const r = s.r * (0.55 + 0.45 * life);
+      tctx.fillStyle = `hsla(${hue}, 85%, ${light}%, ${0.13 * life})`;
       tctx.beginPath();
-      tctx.moveTo(s.px, s.py);
-      tctx.lineTo(s.x, s.y);
-      tctx.stroke();
+      tctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+      tctx.fill();
     }
   }
 
@@ -452,8 +452,8 @@
     for (const p of pointers.values()) {
       const i = intensityOf(p);
       let target = baseRadius(p.type);
-      if (i) target *= 0.7 + i.v * 1.3;
-      else if (p.down) target *= p.type === 'touch' ? 1 : 0.85;
+      if (i) target *= p.type === 'touch' ? 0.75 + i.v * 0.7 : 0.7 + i.v * 1.3;
+      else if (p.down) target *= p.type === 'touch' ? 0.9 : 0.85;
       p.r += (target - p.r) * 0.3;
       p.press += ((p.down ? 1 : 0) - p.press) * 0.35;
       push(p.x, p.y, p.r, p.press, p.hue, 1);
