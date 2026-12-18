@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unsere Familienregeln</title>
+<style>
+  :root {
+    --bg:#fafaf8; --ink:#1a1a1a; --muted:#5f5f5a; --card:#fff; --line:#e3e1da; --accent:#c2410c; --accent-soft:#fdeee3; --pic:#fff3e8;
+    --vbg:#f3f6f1; --vaccent:#2f6f4f; --vpic:#e4f0e8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-print]) { --bg:#121212; --ink:#eee; --muted:#a8a8a2; --card:#1c1c1b; --line:#333; --accent:#fb923c; --accent-soft:#2a1d14; --pic:#2a2119; --vbg:#161a17; --vaccent:#6fcf9c; --vpic:#1d2a22; }
+  }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.4; }
+  a { color:inherit; text-underline-offset:.2em; }
+  .top { max-width:1000px; margin:0 auto; padding:28px 16px 8px; }
+  .top h1 { margin:0 0 4px; font-size:clamp(1.8rem,6vw,2.8rem); letter-spacing:-.02em; }
+  .top p { margin:0 0 10px; color:var(--muted); }
+  .bar { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; margin:14px 0; font-size:.95rem; }
+  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  label { display:inline-flex; gap:6px; align-items:center; cursor:pointer; }
+  details { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin:12px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  details ol { margin:10px 0 0; padding-left:1.3em; } details li { margin:6px 0; }
+  .files a { margin-right:14px; }
+  main { max-width:1000px; margin:0 auto; padding:8px 16px 48px; display:grid; gap:28px; }
+
+  .poster { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:clamp(18px,4vw,36px); }
+  .poster header { margin-bottom:18px; }
+  .kicker { margin:0; font-size:.8rem; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); font-weight:700; }
+  .poster h2 { margin:2px 0 4px; font-size:clamp(1.8rem,5vw,2.6rem); letter-spacing:-.02em; line-height:1.1; }
+  .sub { margin:0; color:var(--muted); }
+  .rules { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+  .rule { display:grid; grid-template-columns:auto 1fr; gap:16px; align-items:center; padding:12px 14px; border-radius:14px; background:var(--accent-soft); }
+  .pic { width:clamp(56px,11vw,84px); height:clamp(56px,11vw,84px); display:grid; place-items:center; font-size:clamp(2rem,6vw,3.2rem); background:var(--pic); border-radius:18px; }
+  .head { margin:0 0 4px; font-size:clamp(1.15rem,3.4vw,1.6rem); font-weight:700; line-height:1.2; letter-spacing:-.01em; }
+  .num { display:inline-block; margin-right:.55em; padding:.05em .5em; border-radius:999px; background:var(--accent); color:#fff; font-size:.6em; font-weight:700; vertical-align:.2em; letter-spacing:.02em; }
+  .ctx { margin:0 0 3px; font-size:.95rem; }
+  .why { margin:0; font-size:.88rem; color:var(--muted); font-style:italic; }
+  .tag { margin-left:.6em; padding:.1em .55em; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--muted); font-size:.5em; font-weight:600; vertical-align:.25em; white-space:nowrap; }
+  body.notags .tag { display:none; }
+  .poster footer { margin-top:16px; text-align:center; color:var(--muted); font-size:.9rem; }
+  .values { background:var(--vbg); }
+  .values .kicker { color:var(--vaccent); }
+  .values .rule { background:var(--card); border:1px solid var(--line); }
+  .values .num { background:var(--vaccent); }
+  .values .pic { background:var(--vpic); }
+
+  @page { size:A4 portrait; margin:0; }
+  @media print {
+    :root { --bg:#fff; --ink:#111; --muted:#555; --card:#fff; --line:#ddd; --accent:#c2410c; --accent-soft:#fdeee3; --pic:#fff; --vbg:#fff; --vaccent:#2f6f4f; --vpic:#e4f0e8; }
+    html,body { background:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .top, .tag { display:none !important; }
+    main { display:block; max-width:none; padding:0; }
+    .poster { width:210mm; height:297mm; border:0; border-radius:0; padding:14mm 14mm 10mm; page-break-after:always; break-after:page; overflow:hidden; display:flex; flex-direction:column; }
+    .poster:last-child { page-break-after:auto; break-after:auto; }
+    .poster header { margin-bottom:6mm; }
+    .poster h2 { font-size:34pt; }
+    .sub { font-size:11pt; }
+    .rules { flex:1; grid-auto-rows:1fr; gap:4mm; }
+    .rule { padding:3mm 5mm; gap:6mm; }
+    .pic { width:22mm; height:22mm; font-size:36pt; border:1px solid var(--line); }
+    .head { font-size:17pt; }
+    .ctx { font-size:10.5pt; } .why { font-size:10pt; }
+    .values .rule { border:1px solid var(--line); }
+    .poster footer { margin-top:4mm; font-size:10pt; }
+    .rules { min-height:0; } .rule { min-height:0; }
+    .n4 .head { font-size:21pt; } .n4 .ctx { font-size:12.5pt; } .n4 .why { font-size:11.5pt; } .n4 .pic { width:28mm; height:28mm; font-size:44pt; } .n4 .rule { padding:4mm 7mm; gap:8mm; }
+    .n5 .head { font-size:15pt; } .n5 .ctx { font-size:10pt; } .n5 .why { font-size:9.5pt; } .n5 .pic { width:20mm; height:20mm; font-size:32pt; } .n5 .rule { padding:2.5mm 5mm; }
+    .n6 .head { font-size:14pt; } .n6 .ctx { font-size:9.5pt; } .n6 .why { font-size:9pt; } .n6 .pic { width:17mm; height:17mm; font-size:28pt; } .n6 .rule { padding:2mm 4.5mm; gap:5mm; } .n6 .rules { gap:3mm; }
+    .n9 .poster-h, .n9 h2 { font-size:28pt; } .n9 header { margin-bottom:4mm; }
+    .n9 .head { font-size:13pt; } .n9 .ctx { font-size:9pt; } .n9 .why { font-size:8.5pt; } .n9 .pic { width:15mm; height:15mm; font-size:24pt; border-radius:12px; } .n9 .rule { padding:1.5mm 4mm; gap:4mm; } .n9 .rules { gap:2.5mm; }
+    .n5 header, .n6 header { margin-bottom:4mm; }
+    .poster { padding:12mm 13mm 9mm; }
+  }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Unsere Familienregeln</h1>
+  <p>Entwurf 2 · 25 Regeln in 5 Gruppen, 9 Werte. Jede Seite ist als A4-Plakat gedacht. Die Bilder sind vorläufige Emojis, später gerne selbst gemalt.</p>
+  <div class="bar">
+    <button type="button" onclick="window.print()">Als Plakate drucken</button>
+    <label><input type="checkbox" id="tags" checked> Markierungen zeigen (Original, Neu, ...)</label>
+  </div>
+  <details open><summary>Zuerst gemeinsam entscheiden (6 Punkte)</summary><ol><li><b>Lügen: Welche Folge soll es geben?</b> Zur Wahl: (a) keine Extrastrafe, wer ehrlich ist, bekommt keinen zusätzlichen Ärger, (b) doppelte Folge, wenn man beim Lügen erwischt wird, (c) Mischform: Ehrlichkeit wird belohnt, Lügen hat eine Folge, aber nicht härter als die Tat selbst. Gilt auch für Eltern?</li><li><b>Bildschirmzeit:</b> Feste Zeiten und Geräte oder von Fall zu Fall? Wer entscheidet?</li><li><b>Mithelfen im Haushalt:</b> Welche festen Aufgaben für wen? Hängt Taschengeld oder Bildschirmzeit daran? (Hängt mit der Haushaltstabelle zusammen.)</li><li><b>Zuhören beim ersten Mal:</b> Ist das ein realistisches Ziel für 5 und 8 Jahre, und für uns Eltern?</li><li><b>Welche Regeln sind eher Werte?</b> Entwurf unten, bitte prüfen.</li><li><b>Was fehlt den Kindern?</b> Beide Kinder fragen: Welche Regel ist unklar, welche fehlt, welche findest du unfair?</li></ol></details>
+  <p class="files">Dateien:
+    <a href="Familienregeln_Entwurf_2.md">Entwurf 2</a>
+    <a href="Familienregeln_Original_DE.txt">Originalliste (DE)</a>
+    <a href="Inspiration_Family_Rules_EN.txt">Inspiration (EN)</a>
+  </p>
+</div>
+<main>
+<section class="poster n5">
+<header><p class="kicker">Unsere Familienregeln</p><h2>Respekt &amp; Zuhören</h2><p class="sub">Achtsam miteinander umgehen und einander Raum geben.</p></header>
+<ol class="rules"><li class="rule">
+  <div class="pic" aria-hidden="true">🧭</div>
+  <div class="txt"><p class="head"><span class="num">R1</span>Wir hören alle Meinungen, im Zweifel entscheiden Mama und Papa.<span class="tag">NEU, ÜBERARBEITET</span></p>
+  <p class="ctx">Alle dürfen sagen, was sie denken, auch wenn sie anderer Meinung sind, und wir suchen gemeinsam eine gute Lösung. Wenn wir uns nicht einig werden, treffen wir Eltern die Entscheidung und erklären sie euch.</p><p class="why">So weißt du, dass deine Stimme zählt und dass am Ende jemand die Verantwortung trägt.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">👂</div>
+  <div class="txt"><p class="head"><span class="num">R2</span>Wir hören zu, wenn jemand spricht.<span class="tag">ÜBERARBEITET</span></p>
+  <p class="ctx">Wer angesprochen wird, schaut auf und antwortet, auch mit Kopfhörern oder beim Spielen. Wer spricht, wird ausreden gelassen. Das gilt auch für Eltern und Handys.</p><p class="why">So fühlt sich jeder gehört und niemand verpasst etwas Wichtiges.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">⏳</div>
+  <div class="txt"><p class="head"><span class="num">R3</span>Wir warten, bis wir dran sind.<span class="tag">NEU</span></p>
+  <p class="ctx">Beim Reden, beim Spielen, beim Aussuchen: Jeder kommt dran. Es geht nicht immer um mich, und mein Moment kommt auch.</p><p class="why">So lernst du, geduldig zu sein und dich für andere mitzufreuen.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🌋</div>
+  <div class="txt"><p class="head"><span class="num">R4</span>Wütend sein ist erlaubt, respektlos sein nicht.<span class="tag">ÜBERARBEITET</span></p>
+  <p class="ctx">Alle Gefühle haben Platz. Widersprechen und Nein sagen darf man, wenn es freundlich und ohne Beschimpfen geschieht.</p><p class="why">So weißt du, dass deine Gefühle okay sind, und alle anderen bleiben geschützt.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">💭</div>
+  <div class="txt"><p class="head"><span class="num">R5</span>Erst denken, dann sprechen.<span class="tag">NEU</span></p>
+  <p class="ctx">Draußen läuft vieles unfair oder unfreundlich. Zuhause soll ein geschützter Ort sein. Wenn du nichts Nettes sagen kannst, sag lieber nichts oder sag, was du brauchst, ohne zu verletzen.</p><p class="why">So bleibt unser Zuhause ein Ort, an dem man sich sicher fühlt.</p></div></li></ol>
+<footer>Diese Regeln gelten nicht nur für Kinder. Auch wir Eltern leben sie vor.</footer></section>
+<section class="poster n6">
+<header><p class="kicker">Unsere Familienregeln</p><h2>Grenzen &amp; Sicherheit</h2><p class="sub">Füreinander da sein und sicher bleiben.</p></header>
+<ol class="rules"><li class="rule">
+  <div class="pic" aria-hidden="true">✋</div>
+  <div class="txt"><p class="head"><span class="num">R6</span>Hände und Füße bleiben bei sich.<span class="tag">ORIGINAL</span></p>
+  <p class="ctx">Niemand wird geschlagen, getreten oder geschubst.</p><p class="why">So fühlen sich alle beim Spielen sicher.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🛑</div>
+  <div class="txt"><p class="head"><span class="num">R7</span>Stopp heißt Stopp.<span class="tag">ÜBERARBEITET</span></p>
+  <p class="ctx">Wenn jemand „Stopp“ oder „Nein“ sagt, hören wir sofort auf, auch mitten im Spiel. Ausnahmen sind Sicherheit und Pflege, zum Beispiel Zähneputzen oder ein Pflaster. Dort erklären wir, warum es trotzdem sein muss.</p><p class="why">So achten wir die Grenzen der anderen, genauso wie deine geachtet werden.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🚦</div>
+  <div class="txt"><p class="head"><span class="num">R8</span>Erst fragen, dann ausprobieren, wenn es gefährlich sein könnte.<span class="tag">ÜBERARBEITET</span></p>
+  <p class="ctx">Bei Straßen, Feuer, hohen Orten, Wasser oder verbotenen Bereichen fragen wir vorher einen Erwachsenen.</p><p class="why">So bleibst du gesund und geschützt.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🛡️</div>
+  <div class="txt"><p class="head"><span class="num">R9</span>Mein Körper gehört mir.<span class="tag">VORSCHLAG</span></p>
+  <p class="ctx">Ich entscheide, wer mich anfasst, umarmt oder küsst, auch bei Verwandten. Das gilt für alle anderen genauso.</p><p class="why">So lernst du, deine Grenzen zu spüren und sie zu verteidigen.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🗝️</div>
+  <div class="txt"><p class="head"><span class="num">R10</span>Schlechte Geheimnisse erzähle ich immer.<span class="tag">VORSCHLAG</span></p>
+  <p class="ctx">Überraschungen sind schön, weil sie bald ausgepackt werden. Wenn ein Geheimnis Bauchweh macht oder jemand sagt „Sag es keinem“, erzähle ich es Mama oder Papa. Dafür bekomme ich nie Ärger.</p><p class="why">So weißt du, dass du jederzeit zu uns kommen kannst.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🗣️</div>
+  <div class="txt"><p class="head"><span class="num">R11</span>Bei Streit: erst reden, dann Hilfe holen.<span class="tag">VORSCHLAG</span></p>
+  <p class="ctx">Wir sagen, was uns stört und was wir brauchen. Wenn es nicht klappt, holen wir einen Erwachsenen. Das ist kein Petzen.</p><p class="why">So lernst du, Streit zu lösen, ohne dass jemand verliert.</p></div></li></ol>
+<footer>Diese Regeln gelten nicht nur für Kinder. Auch wir Eltern leben sie vor.</footer></section>
+<section class="poster n4">
+<header><p class="kicker">Unsere Familienregeln</p><h2>Ehrlichkeit &amp; Verlässlichkeit</h2><p class="sub">Zu Fehlern stehen und sich aufeinander verlassen können.</p></header>
+<ol class="rules"><li class="rule">
+  <div class="pic" aria-hidden="true">💬</div>
+  <div class="txt"><p class="head"><span class="num">R12</span>Wir sagen die Wahrheit, auch wenn es unangenehm ist.<span class="tag">ÜBERARBEITET, Folge offen, siehe oben</span></p>
+  <p class="ctx">Ehrlichkeit ist wichtiger, als Ärger zu vermeiden. Fehler können wir gemeinsam ausbessern.</p><p class="why">So können sich alle auf dich verlassen, und du dich auf uns.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🤞</div>
+  <div class="txt"><p class="head"><span class="num">R13</span>Wir halten Wort.<span class="tag">NEU</span></p>
+  <p class="ctx">Wer sagt „Ich mache das“, macht es auch. Das gilt für Kinder und für Eltern.</p><p class="why">So wächst Vertrauen, und andere können mit dir rechnen.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">📣</div>
+  <div class="txt"><p class="head"><span class="num">R14</span>Wir sagen Bescheid, wenn sich Pläne ändern.<span class="tag">NEU</span></p>
+  <p class="ctx">Wenn du später kommst, woanders bist oder etwas anders läuft, sagst du es sofort, auch wir Eltern.</p><p class="why">So muss sich niemand Sorgen machen oder umsonst warten.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🩹</div>
+  <div class="txt"><p class="head"><span class="num">R15</span>Wenn jemand verletzt wird oder etwas kaputtgeht, machen wir es wieder gut.<span class="tag">ÜBERARBEITET</span></p>
+  <p class="ctx">Wir sagen Entschuldigung und überlegen dann gemeinsam, wie wir helfen. Was kaputtgeht, reparieren oder ersetzen wir mit. Fehler passieren jedem, nur verstecken und auf andere schieben gilt nicht.</p><p class="why">So übernimmst du echte Verantwortung, wenn etwas passiert ist.</p></div></li></ol>
+<footer>Diese Regeln gelten nicht nur für Kinder. Auch wir Eltern leben sie vor.</footer></section>
+<section class="poster n6">
+<header><p class="kicker">Unsere Familienregeln</p><h2>Dinge, Ordnung &amp; Mithelfen</h2><p class="sub">Auf gemeinsame Räume achten und Verantwortung übernehmen.</p></header>
+<ol class="rules"><li class="rule">
+  <div class="pic" aria-hidden="true">🙋</div>
+  <div class="txt"><p class="head"><span class="num">R16</span>Fragen, bevor wir etwas nehmen.<span class="tag">NEU</span></p>
+  <p class="ctx">Wir klopfen an, bevor wir ein Zimmer betreten, und fragen, bevor wir etwas von anderen borgen. Ohne Fragen ist es Wegnehmen.</p><p class="why">So fühlt sich jeder zuhause respektiert.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🔄</div>
+  <div class="txt"><p class="head"><span class="num">R17</span>Zurückgeben, wie wir es bekommen haben.<span class="tag">NEU</span></p>
+  <p class="ctx">Geliehenes kommt heil und am selben Platz zurück.</p><p class="why">So kann man sich aufs Verleihen verlassen.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🧽</div>
+  <div class="txt"><p class="head"><span class="num">R18</span>Wer es schmutzig macht, bringt es in Ordnung.<span class="tag">ÜBERARBEITET</span></p>
+  <p class="ctx">Ob etwas verschüttet wird oder liegen bleibt: Wir machen es sauber, allein oder mit Hilfe. Hilfe holen ist erlaubt, schieben nicht.</p><p class="why">So lernst du, für dein Handeln einzustehen.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🧸</div>
+  <div class="txt"><p class="head"><span class="num">R19</span>Erst wegräumen, dann etwas Neues anfangen.<span class="tag">ORIGINAL</span></p>
+  <p class="ctx">Bevor das nächste Spiel oder Buch geholt wird, kommt das Alte an seinen Platz.</p><p class="why">So findet jeder alles wieder.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🏠</div>
+  <div class="txt"><p class="head"><span class="num">R20</span>Alle helfen im Haushalt mit.<span class="tag">NEU</span></p>
+  <p class="ctx">Wir sind eine Familie und keine Hotelgäste. Jede und jeder hat Aufgaben, die zum Alter passen, auch wir Eltern.</p><p class="why">So fühlt sich keiner überlastet, und alle gehören dazu.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🧻</div>
+  <div class="txt"><p class="head"><span class="num">R21</span>Wenn etwas leer ist, sagen wir es.<span class="tag">NEU</span></p>
+  <p class="ctx">Wer das Letzte nimmt, sagt Bescheid, damit es nachgekauft wird. Beim Klopapier besonders wichtig.</p><p class="why">So gibt es keine unangenehmen Überraschungen.</p></div></li></ol>
+<footer>Diese Regeln gelten nicht nur für Kinder. Auch wir Eltern leben sie vor.</footer></section>
+<section class="poster n4">
+<header><p class="kicker">Unsere Familienregeln</p><h2>Pflichten, Selbstständigkeit &amp; Bildschirme</h2><p class="sub">Eigenes Tun übernehmen und Technik sinnvoll nutzen.</p></header>
+<ol class="rules"><li class="rule">
+  <div class="pic" aria-hidden="true">✅</div>
+  <div class="txt"><p class="head"><span class="num">R22</span>Erst die Pflicht, dann der Spaß.<span class="tag">ÜBERARBEITET</span></p>
+  <p class="ctx">Wichtige Aufgaben werden zuerst erledigt, danach wird gespielt. Wer Rechte und Freiheiten will, übernimmt dafür Pflichten.</p><p class="why">So bleibt der Kopf frei zum Spielen.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🔍</div>
+  <div class="txt"><p class="head"><span class="num">R23</span>Erst selbst probieren, dann um Hilfe bitten.<span class="tag">ORIGINAL</span></p>
+  <p class="ctx">Zuerst tüftelst du allein. Wenn es nicht klappt, fragst du, und Fragen ist völlig okay.</p><p class="why">So lernst du, dir etwas zuzutrauen.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">📺</div>
+  <div class="txt"><p class="head"><span class="num">R24</span>Bildschirm ist ein Privileg, und aus heißt aus.<span class="tag">NEU, Details offen</span></p>
+  <p class="ctx">Wir klären vorher, was und wie lange. Wenn die Zeit um ist, schalten wir ohne Diskussion ab. Das gilt auch für Geräte, die ihr selbst gekauft habt.</p><p class="why">So bleibt Zeit für Spielen, Bewegen und Zusammensein.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🍽️</div>
+  <div class="txt"><p class="head"><span class="num">R25</span>Beim Essen sind wir beisammen.<span class="tag">VORSCHLAG</span></p>
+  <p class="ctx">Wir sitzen zusammen am Tisch, ohne Bildschirm und Handy, und jeder erzählt etwas vom Tag.</p><p class="why">So hat jeder Zeit für die anderen.</p></div></li></ol>
+<footer>Diese Regeln gelten nicht nur für Kinder. Auch wir Eltern leben sie vor.</footer></section>
+<section class="poster values n9">
+<header><p class="kicker">Unsere Familie</p><h2>So sind wir</h2><p class="sub">Das sind keine Regeln, die man brechen kann, sondern Haltungen, die wir üben.</p></header>
+<ol class="rules"><li class="rule">
+  <div class="pic" aria-hidden="true">👨‍👩‍👧‍👦</div>
+  <div class="txt"><p class="head"><span class="num">W1</span>Wir sind eine Familie, zuerst und vor allem.<span class="tag">NEU</span></p>
+  <p class="ctx"></p><p class="why">Wer dazugehört, hat Rechte, und wer dazugehört, hat Pflichten. Beides gehört zusammen.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🤝</div>
+  <div class="txt"><p class="head"><span class="num">W2</span>Wir halten zusammen.<span class="tag">ORIGINAL</span></p>
+  <p class="ctx"></p><p class="why">Wenn jemand feststeckt, traurig ist oder etwas geschafft hat, wird getröstet, mitgefreut und angepackt. Du stehst nie allein da.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🧗</div>
+  <div class="txt"><p class="head"><span class="num">W3</span>Wir geben nicht gleich auf, nur weil etwas schwer ist.<span class="tag">ORIGINAL</span></p>
+  <p class="ctx"></p><p class="why">Schwieriges gehört zum Lernen dazu. Kurz durchschnaufen, einen anderen Weg probieren, dranbleiben.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🌱</div>
+  <div class="txt"><p class="head"><span class="num">W4</span>Niemand ist perfekt, auch Mama und Papa nicht.<span class="tag">NEU</span></p>
+  <p class="ctx"></p><p class="why">Wir dürfen Fehler machen und sollen sie ansprechen. Dazu gehört, sich zu entschuldigen. Wir erwarten von anderen nicht mehr, als wir selbst können.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🎁</div>
+  <div class="txt"><p class="head"><span class="num">W5</span>Nachsicht gibt es, aber man darf nicht damit rechnen.<span class="tag">NEU</span></p>
+  <p class="ctx"></p><p class="why">Manchmal drücken wir ein Auge zu. Wer immer damit rechnet, bekommt sie nicht.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🏡</div>
+  <div class="txt"><p class="head"><span class="num">W6</span>Bei uns ist das so.<span class="tag">NEU</span></p>
+  <p class="ctx"></p><p class="why">Was andere Familien machen, ist ihre Sache. Wir leben nach unseren Regeln, auch wenn es bei Freunden anders ist.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">💡</div>
+  <div class="txt"><p class="head"><span class="num">W7</span>Langeweile ist okay.<span class="tag">ORIGINAL</span></p>
+  <p class="ctx"></p><p class="why">Niemand muss jede Minute unterhalten werden. Aus Langeweile entstehen Ideen und Fantasie.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🛠️</div>
+  <div class="txt"><p class="head"><span class="num">W8</span>Wir machen und gestalten selbst, statt immer mehr zu wollen.<span class="tag">ORIGINAL</span></p>
+  <p class="ctx"></p><p class="why">Basteln, bauen, erfinden und mit dem spielen, was da ist, macht Freude.</p></div></li><li class="rule">
+  <div class="pic" aria-hidden="true">🌻</div>
+  <div class="txt"><p class="head"><span class="num">W9</span>Wir sagen Danke.<span class="tag">ORIGINAL, Dankbarkeit</span></p>
+  <p class="ctx"></p><p class="why">Kleine Momente wahrnehmen, unsichtbare Mühe sichtbar machen, sich über Geschaffenes freuen und laut aussprechen, worüber man sich freut.</p></div></li></ol>
+<footer>Wir üben das jeden Tag, Mama und Papa auch.</footer></section>
+</main>
+<script>
+  var t = document.getElementById('tags');
+  try { if (localStorage.getItem('fr-tags') === '0') { t.checked = false; document.body.classList.add('notags'); } } catch (e) {}
+  t.addEventListener('change', function () {
+    document.body.classList.toggle('notags', !t.checked);
+    try { localStorage.setItem('fr-tags', t.checked ? '1' : '0'); } catch (e) {}
+  });
+  window.addEventListener('beforeprint', function () { document.documentElement.setAttribute('data-print', ''); });
+  window.addEventListener('afterprint', function () { document.documentElement.removeAttribute('data-print'); });
+</script>
+</body>
+</html>
